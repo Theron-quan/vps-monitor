@@ -5,6 +5,19 @@
 
 ---
 
+## 🖼️ 界面预览
+
+**状态监控面板（60 秒自动刷新 + 1 秒实时网速采样）**
+![状态监控面板](./docs/screenshots/monitor.png)
+
+**内置 SSH 终端（支持 `Cmd+C` / `Cmd+V` / `Cmd+K` 与 `vim`、`htop`）**
+![内置 SSH 终端](./docs/screenshots/terminal.png)
+
+**轻量文件传输（拖拽上传 + 远程目录浏览）**
+![轻量文件传输](./docs/screenshots/transfer.png)
+
+---
+
 ## ✨ 它能帮你干点啥？
 
 - **🗂️ 左侧主机列表：一眼看清谁在线**

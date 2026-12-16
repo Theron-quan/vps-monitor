@@ -135,20 +135,17 @@ window.TerminalTab = (() => {
 
       if (e.metaKey && !e.ctrlKey && !e.altKey) {
         if (key === 'c' && term.hasSelection()) {
+          e.preventDefault();
           navigator.clipboard.writeText(term.getSelection()).catch(() => {});
           term.clearSelection();
           return false;
         }
         if (key === 'v') {
-          navigator.clipboard
-            .readText()
-            .then((text) => {
-              if (text) window.vpsApi.writeTerminal(hostId, text);
-            })
-            .catch(() => {});
+          // Let macOS native Edit -> Paste trigger xterm's built-in paste handler once
           return false;
         }
         if (key === 'k') {
+          e.preventDefault();
           term.clear();
           return false;
         }

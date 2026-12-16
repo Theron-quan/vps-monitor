@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+  />
+  <title>VPS Monitor</title>
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-drag-bar">
+        <span class="app-brand">VPS Monitor</span>
+      </div>
+
+      <div class="sidebar-header">
+        <div class="sidebar-title">
+          <span>主机列表</span>
+          <span id="host-count" class="badge-muted">0</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btn-add-host" class="btn-icon btn-icon-primary" title="添加新主机（密码或私钥）">
+            <span>+ 添加</span>
+          </button>
+          <button id="btn-refresh-config" class="btn-icon" title="刷新列表与 ~/.ssh/config">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="host-list" class="host-list"></div>
+
+      <div class="sidebar-footer">
+        <span class="config-hint" title="支持手动添加主机，同时兼容 ~/.ssh/config">本地加密存储 · 兼容 ~/.ssh/config</span>
+      </div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-host">
+          <span id="active-host-dot" class="status-dot idle"></span>
+          <div class="topbar-host-info">
+            <h1 id="active-host-name">未选择主机</h1>
+            <span id="active-host-meta" class="muted">请从左侧选择或添加一台 VPS</span>
+          </div>
+        </div>
+        <nav id="tab-bar" class="tab-bar" aria-label="功能标签页"></nav>
+      </header>
+
+      <section id="workspace-body" class="workspace-body">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-icon">⌘</div>
+          <h2>选择或添加一台主机开始管理</h2>
+          <p>支持 <strong>IP + 用户名 + 密码</strong>、<strong>导入私钥文件</strong> 以及自动读取本地 <code>~/.ssh/config</code>，底层均通过系统 <code>/usr/bin/ssh</code> 与 <code>/usr/bin/scp</code> 纯本地运行。</p>
+          <button id="btn-empty-add-host" class="btn-primary" style="margin-top: 8px;">+ 添加第一台主机</button>
+        </div>
+
+        <!-- Modular Tab Panes -->
+        <div id="pane-monitor" class="tab-pane hidden"></div>
+        <div id="pane-terminal" class="tab-pane hidden"></div>
+        <div id="pane-transfer" class="tab-pane hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Host Modal -->
+  <div id="host-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">添加主机</h3>
+        <button id="btn-modal-close" class="btn-icon" aria-label="关闭">✕</button>
+      </div>
+
+      <form id="host-form" class="modal-body">
+        <input type="hidden" id="field-host-id" />
+
+        <div class="form-group">
+          <label class="form-label" for="field-alias">备注名称</label>
+          <input id="field-alias" class="text-input" type="text" placeholder="例如：香港节点 / 个人博客 VPS" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group" style="flex: 2;">
+            <label class="form-label" for="field-hostname">IP 地址或域名</label>
+            <input id="field-hostname" class="text-input" type="text" placeholder="例如：45.32.10.88" required />
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label class="form-label" for="field-port">端口</label>
+            <input id="field-port" class="text-input" type="number" value="22" min="1" max="65535" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="field-user">用户名</label>
+          <input id="field-user" class="text-input" type="text" value="root" placeholder="例如：root 或 ubuntu" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">认证方式</label>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" data-auth="password">密码登录</button>
+            <button type="button" class="seg-btn" data-auth="key">导入私钥</button>
+          </div>
+        </div>
+
+        <div id="auth-password-group" class="form-group">
+          <label class="form-label" for="field-password">登录密码（通过 macOS 钥匙串本地加密保存）</label>
+          <div class="input-row">
+            <input id="field-password" class="text-input" type="password" placeholder="输入 SSH 登录密码" />
+            <button type="button" id="btn-toggle-pass" class="btn-secondary">显示</button>
+          </div>
+        </div>
+
+        <div id="auth-key-group" class="form-group hidden">
+          <label class="form-label">SSH 私钥文件（自动导入并设置安全 600 权限）</label>
+          <div class="input-row">
+            <input id="field-key-display" class="text-input" type="text" readonly placeholder="点击右侧选择 .pem / id_rsa / id_ed25519" />
+            <button type="button" id="btn-pick-key" class="btn-secondary">选择私钥</button>
+          </div>
+        </div>
+
+        <div id="modal-error" class="alert-banner hidden"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-modal-cancel" class="btn-secondary">取消</button>
+          <button type="submit" id="btn-modal-save" class="btn-primary">保存主机</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Local xterm.js & FitAddon -->
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+
+  <!-- Modular App Scripts -->
+  <script src="./js/utils.js"></script>
+  <script src="./js/tabs/monitorTab.js"></script>
+  <script src="./js/tabs/terminalTab.js"></script>
+  <script src="./js/tabs/transferTab.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

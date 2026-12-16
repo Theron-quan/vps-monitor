@@ -1,0 +1,51 @@
+{
+  "name": "vps-monitor",
+  "productName": "VPS Monitor",
+  "version": "1.0.0",
+  "author": "Personal",
+  "description": "轻量、纯本地运行的 macOS VPS 监控与 SSH 管理工具",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "rebuild": "electron-rebuild -f -w node-pty",
+    "dist": "electron-builder --mac"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "node-pty": "^1.0.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.1",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.local.vps-monitor",
+    "productName": "VPS Monitor",
+    "electronDist": "node_modules/electron/dist",
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/node-pty/**"
+    ],
+    "files": [
+      "src/**/*",
+      "package.json",
+      "node_modules/@xterm/**/*",
+      "node_modules/node-pty/**/*"
+    ],
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null
+    }
+  }
+}

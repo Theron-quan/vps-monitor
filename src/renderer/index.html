@@ -124,9 +124,9 @@
         </div>
 
         <div id="auth-key-group" class="form-group hidden">
-          <label class="form-label">SSH 私钥文件（自动导入并设置安全 600 权限）</label>
+          <label class="form-label">SSH 私钥文件（仅记录原路径，绝不复制私钥）</label>
           <div class="input-row">
-            <input id="field-key-display" class="text-input" type="text" readonly placeholder="点击右侧选择 .pem / id_rsa / id_ed25519" />
+            <input id="field-key-display" class="text-input" type="text" readonly placeholder="点击右侧选择 ~/.ssh 中的私钥文件" />
             <button type="button" id="btn-pick-key" class="btn-secondary">选择私钥</button>
           </div>
         </div>

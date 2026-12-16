@@ -313,7 +313,7 @@
       dom.fieldPassword.placeholder = editHost.hasPassword
         ? '留空则保持原密码不变'
         : '输入 SSH 登录密码';
-      dom.fieldKeyDisplay.value = editHost.keyName ? `已导入：${editHost.keyName}` : '';
+      dom.fieldKeyDisplay.value = editHost.keyName ? `已绑定：${editHost.keyName}` : '';
       setModalAuthType(editHost.authType || 'password');
     } else {
       dom.modalTitle.textContent = '添加主机';

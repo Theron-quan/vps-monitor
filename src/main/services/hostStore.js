@@ -12,13 +12,6 @@ function getHostsFilePath() {
   return path.join(getUserDataDir(), 'hosts.json');
 }
 
-function getKeysDir() {
-  const dir = path.join(getUserDataDir(), 'keys');
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  }
-  return dir;
-}
 
 /**
  * Ensure the tiny POSIX askpass helper script exists with 0700 permissions.
@@ -206,13 +199,18 @@ function saveManualHost(input) {
           error: '该文件不是有效的 SSH 私钥格式（缺少 PRIVATE KEY 标识），请重新选择',
         };
       }
-      const destPath = path.join(getKeysDir(), `${id.replace(/[^a-zA-Z0-9_-]/g, '_')}.key`);
-      fs.copyFileSync(input.importKeyPath, destPath);
-      fs.chmodSync(destPath, 0o600);
-      keyPath = destPath;
+      const st = fs.statSync(input.importKeyPath);
+      if ((st.mode & 0o077) !== 0) {
+        return {
+          ok: false,
+          error: `该私钥文件权限过宽，macOS SSH 会拒绝连接。请先放到 ~/.ssh/ 并在终端执行：chmod 600 "${input.importKeyPath}"`,
+        };
+      }
+      // Only reference original path in place — never copy private key files
+      keyPath = input.importKeyPath;
       keyName = path.basename(input.importKeyPath);
     } else if (!keyPath) {
-      return { ok: false, error: '请导入私钥文件' };
+      return { ok: false, error: '请选择私钥文件' };
     }
   }
 
@@ -244,15 +242,8 @@ function deleteManualHost(hostId) {
   const idx = list.findIndex((h) => h.id === hostId);
   if (idx < 0) return { ok: false, error: '主机不存在' };
 
-  const removed = list.splice(idx, 1)[0];
+  list.splice(idx, 1);
   writeManualHostsRaw(list);
-
-  // Clean up copied private key if any
-  if (removed && removed.keyPath && removed.keyPath.startsWith(getKeysDir())) {
-    try {
-      if (fs.existsSync(removed.keyPath)) fs.unlinkSync(removed.keyPath);
-    } catch (_) {}
-  }
 
   return { ok: true };
 }
